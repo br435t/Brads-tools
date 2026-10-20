@@ -1,0 +1,88 @@
+Command	Column1	shortcut	command2	location			key1	key2	key3	key4	
+File-New-Item...		Ctrl+N	UG_FILE_NEW_ITEM	Global			Ctrl	N			
+File-Open...		Ctrl+O	UG_FILE_OPEN	Global			Ctrl	O			
+File-Save		Ctrl+S	UG_FILE_SAVE_PART	Global			Ctrl	S			
+File-Save As...		Ctrl+Shift+A	UG_FILE_SAVE_AS	Global			Ctrl	Shift	A		
+File-Save As New Item Type..	.	Ctrl+Alt+Shift+I	UI_FILE_SAVE_AS_NEW_ITEM_TYPE	Global			Ctrl	Alt	Shift	I	
+File-Save As Non-master Part	s...	Ctrl+Alt+Shift+N	UI_FILE_SAVE_AS_NON_MASTER_PARTS	Global			Ctrl	Alt	Shift	N	
+File-Plot...		Ctrl+P	UG_FILE_PLOT	Global			Ctrl	P			
+File-Execute-Grip...		Ctrl+G	UG_FILE_RUN_GRIP	Global			Ctrl	G			
+File-Execute-Debug Grip...		Ctrl+Shift+G	UG_FILE_RUN_GRIP_DEBUG	Global			Ctrl	Shift	G		
+File-Execute-NX Open...		Ctrl+U	UG_FILE_RUN_UFUN	Global			Ctrl	U			
+Edit-Undo		Ctrl+Z	UG_EDIT_UNDO	Global			Ctrl	Z			
+Edit-Redo		Ctrl+Y	UG_EDIT_REDO	Global			Ctrl	Y			
+Edit-Cut		Ctrl+X	UG_EDIT_CUT	Global			Ctrl	X			
+Edit-Copy		Ctrl+C	UG_EDIT_COPY	Global			Ctrl	C			
+Edit-Paste		Ctrl+V	UG_EDIT_PASTE	Global			Ctrl	V			
+Edit-Paste Special...		Ctrl+Alt+V	UG_EDIT_PASTE_SPECIAL	Global			Ctrl	Alt	V		
+Edit-Delete...		Ctrl+D	UG_EDIT_DELETE	Global			Ctrl	D			
+		Delete		Global			Delete				
+Edit-Selection-Top Selection Priority - Feature	Priority	Shift+f	UG_SEL_FEATURE_PRIORITY	Global			Shift	f			Edit-Selection-Top Selection Priority - Feature Shift+F              UG_SEL_FEATURE_PRIORITY                  Global
+Edit-Selection-Top Selection Priority - Face	Priority	Shift+g	UG_SEL_FACE_PRIORITY	Global			Shift	g			Edit-Selection-Top Selection Priority - Face  Shift+G              UG_SEL_FACE_PRIORITY                     Global
+Edit-Selection-Top Selection Priority - Body	Priority	Shift+b	UG_SEL_BODY_PRIORITY	Global			Shift	b			Edit-Selection-Top Selection Priority - Body  Shift+B              UG_SEL_BODY_PRIORITY                     Global
+Edit-Selection-Top Selection Priority - Edge	Priority	Shift+e	UG_SEL_EDGE_PRIORITY	Global			Shift	e			Edit-Selection-Top Selection Priority - Edge  Shift+E              UG_SEL_EDGE_PRIORITY                     Global
+Edit-Selection-Top Selection Priority - Component	Priority	Shift+c	UG_SEL_COMPONENT_PRIORITY	Global			Shift	c			Edit-Selection-Top Selection Priority - Component Shift+C              UG_SEL_COMPONENT_PRIORITY                Global
+Edit-Selection-Select All		Ctrl+A	UG_SEL_SELECT_ALL	Global			Ctrl	A			
+Edit-Object Display...		Ctrl+J	UG_EDIT_OBJECT_DISPLAY	Global			Ctrl	J			
+Edit-Show and Hide-Show and	Hide...	Ctrl+W	UG_EDIT_MD_SHOWHIDE_ALL	Global			Ctrl	W			
+Edit-Show and Hide-Immediate	Hide...	Ctrl+Shift+I	UG_EDIT_ONE_PICK_HIDE	Global			Ctrl	Shift	I		
+Edit-Show and Hide-Hide...		Ctrl+B	UG_EDIT_BLANK_SELECTED	Global			Ctrl	B			
+Edit-Show and Hide-Show...		Ctrl+Shift+K	UG_EDIT_UNBLANK_SELECTED	Global			Ctrl	Shift	K		
+Edit-Show and Hide-Show All		Ctrl+Shift+U	UG_EDIT_UNBLANK_ALL_OF_PART	Global			Ctrl	Shift	U		
+Edit-Show and Hide-Invert Sh	own and H	idden    Ctrl+Shift+B	UG_EDIT_REVERSE_BLANK_ALL	Global			idden    Ctrl	Shift	B		
+Edit-Move Object...		Ctrl+T	UG_EDIT_MOVE_OBJECT	Global			Ctrl	T			
+View-Operation-Fit		Ctrl+F	UG_VIEW_FIT	Global			Ctrl	F			
+View-Operation-Zoom...		Ctrl+Shift+Z	UG_VIEW_ZOOM	Global			Ctrl	Shift	Z		
+View-Operation-Rotate...		Ctrl+R	UG_VIEW_ROTATE	Global			Ctrl	R			
+View-Operation-Lock Vertical	Axis	Ctrl+Shift+Q	UG_VIEW_LOCK_VERTICAL_AXIS	Global			Ctrl	Shift	Q		
+View-Navigation-Save Home Vi	ew	Alt+Home	UG_VIEW_NAVIGATION_SAVE_HOME_VIEW	Global			Alt	Home			
+View-Navigation-Restore Home	View	Ctrl+Home	UG_VIEW_NAVIGATION_RESTORE_HOME_VIEW	Global			Ctrl	Home			
+View-Navigation-Fly to Selec	tion	Shift+Insert	UG_VIEW_NAVIGATION_FLY_TO_SELECTION	Global			Shift	Insert			
+View-Navigation-Pan to Selec	tion	Insert	UG_VIEW_NAVIGATION_PAN_VIEW_TO_SELECTION	Global			Insert				
+View-Section-Edit Section...		Ctrl+H	UG_VIEW_SECTIONING	Global			Ctrl	H			
+View-Visualization-Ray Trace	d Studio	Ctrl+Shift+W	UG_VIEW_RAY_TRACED_STUDIO_TOGGLE	Global			Ctrl	Shift	W		
+View-Visualization-High Qual	ity Image	...      Ctrl+Shift+H	UG_VIEW_HIGH_QUALITY_IMAGE	Global			...      Ctrl	Shift	H		
+View-Layout-New...		Ctrl+Shift+N	UG_LAYOUT_NEW	Global			Ctrl	Shift	N		
+View-Layout-Open...		Ctrl+Shift+O	UG_LAYOUT_OPEN	Global			Ctrl	Shift	O		
+View-Layout-Fit All Views		Ctrl+Shift+F	UG_LAYOUT_FIT_ALL_VIEWS	Global			Ctrl	Shift	F		
+View-Information Window		Ctrl+Shift+S	UG_VIEW_INFO_WINDOW	Global			Ctrl	Shift	S		
+View-Current Dialog Box		F3	UG_VIEW_CURRENT_DIALOG	Global			F3				
+View-Full Screen		Alt+Enter	UG_VIEW_FULL_SCREEN_MODE	Global			Alt	Enter			
+View-Maximize Resource Bar T	ab	F11	UG_VIEW_EXPAND_RESOURCEBAR	Global			F11				
+View-Reset Orientation		Ctrl+F8	UG_VIEW_RESET_ORIENTATION	Global			Ctrl	F8			
+Format-Layer Settings...		Ctrl+L	UG_LAYER_SETTINGS	Global			Ctrl	L			
+Format-WCS-Display		W	UG_WCS_DISPLAY	Global			W				
+Tools-Customize...		Ctrl+1	UG_TOOLS_CUSTOMIZE	Global			Ctrl	1			
+Tools-Speech Recognition		Ctrl+9	UG_SPEECH_RECOGNIZER	Global			Ctrl	9			
+Tools-Utilities-Expressions.	..	Ctrl+E	UG_INSERT_DLEXPRESSION	Global			Ctrl	E			
+Tools-Automation-Journal-Pla	y...	Alt+F8	UG_JOURNAL_PLAY	Global			Alt	F8			
+Tools-Automation-Journal-Edi	t...	Alt+F11	UG_JOURNAL_EDIT	Global			Alt	F11			
+Tools-Automation-Macro-Start	Record..	.        Ctrl+Shift+R	UG_MACRO_RECORD	Global			.        Ctrl	Shift	R		
+Tools-Automation-Macro-Playb	ack...	Ctrl+Shift+P	UG_MACRO_PLAYBACK	Global			Ctrl	Shift	P		
+Tools-Movie-Record...		Alt+F5	UG_MOVIE_RECORD	Global			Alt	F5			
+Tools-Movie-Pause		Alt+F6	UG_MOVIE_PAUSE	Global			Alt	F6			
+Tools-Movie-Stop		Alt+F7	UG_MOVIE_STOP	Global			Alt	F7			
+Tools-Repeat Command-1 Short	cut Keys	F4	UG_TOOLS_REPEAT_LAST_COMMAND_0	Global			F4				
+Information-Object...		Ctrl+I	UG_INFO_OBJECT	Global			Ctrl	I			
+Information-PMI-Query...		Ctrl+Q	UG_PMI_QUERYDIALOG	Global			Ctrl	Q			
+Analysis-Curve-Refresh Curva	ture Grap	hs       Ctrl+Shift+C	UG_INFO_MB_SHOW_GRAPHS	Global			hs       Ctrl	Shift	C		
+Preferences-User Interface..	.	Ctrl+2	UG_PREFERENCES_USER_INTERFACE	Global			Ctrl	2			
+Preferences-Visualization...		Ctrl+Shift+V	UG_PREFERENCES_VISUALIZATION	Global			Ctrl	Shift	V		
+Preferences-Selection...		Ctrl+Shift+T	UG_PREFERENCES_SELECTION	Global			Ctrl	Shift	T		
+Preferences-Object...		Ctrl+Shift+J	UG_PREFERENCES_OBJECT	Global			Ctrl	Shift	J		
+Application-Design-Modeling		Ctrl+M	UG_APP_MODELING	Global			Ctrl	M			
+		M		Global			M				
+Application-Design-Sheet Met	al	Ctrl+Shift+M	UG_APP_SBSM	Global			Ctrl	Shift	M		
+Application-Design-Shape Stu	dio	Ctrl+Alt+S	UG_APP_STUDIO	Global			Ctrl	Alt	S		
+Application-Design-Layout		Ctrl+Shift+Y	UG_APP_NX_LAYOUT	Global			Ctrl	Shift	Y		
+Application-Design-Electroni	c-Flexibl	e Printed Circuit Design Ctrl+	Alt+P           UG_APP_FLEX_PCB	Global			e Printed Circuit Design Ctrl				
+Application-Document-Draftin	g	Ctrl+Shift+D	UG_APP_DRAFTING	Global			Ctrl	Shift	D		
+Application-Manufacture-Manu	facturing	Ctrl+Alt+M	UG_APP_MANUFACTURING	Global			Ctrl	Alt	M		
+Application-Manufacture-Addi	tive Manu	facturing Ctrl+Alt+Z	UG_APP_ADDITIVE_MANUFACTURING	Global			facturing Ctrl	Alt	Z		
+Application-Manufacture-Line	Designer	Ctrl+Shift+L	APP_LINE_DESIGNER	Global			Ctrl	Shift	L		
+Application-Manufacture-Insp	ection	Ctrl+Alt+I	UG_APP_INSPECTION	Global			Ctrl	Alt	I		
+Application-Manufacture-Pres	s Line	Ctrl+Alt+E	APP_PRESS_LINE_SIMULATION	Global			Ctrl	Alt	E		
+Application-Manufacture-Fixt	ure Plann	er       Ctrl+Shift+X	APP_TOOL_DESIGNER	Global			er       Ctrl	Shift	X		
+Application-Simulation-Motio	n	Ctrl+Alt+K	UG_APP_MECHANISMS	Global			Ctrl	Alt	K		
+Application-Industrial Elect	rical Des	ign      Ctrl+Alt+A	APP_AUTOMATION_DESIGNER	Global			ign      Ctrl	Alt	A		
+Help-On Context...		F1	UG_HELP_ON_CONTEXT	Global			F1				

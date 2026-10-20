@@ -1,0 +1,19 @@
+@echo off
+:: --- Configuration ---
+set "source=C:\Users\br435t\OneDrive - Helion Energy\Talon"
+set "destination=C:\Users\br435t\AppData\Roaming\talon\user\my_talon"
+
+echo Starting copy from %source% to %destination%...
+
+:: --- Execution ---
+:: /E - Copies subdirectories, including empty ones.
+:: /Z - Copies files in restartable mode (survives network glitches).
+:: /ZB - Uses restartable mode; if access is denied, uses Backup mode.
+:: /R:5 - Retries 5 times on failure.
+:: /W:5 - Waits 5 seconds between retries.
+
+robocopy "%source%" "%destination%" /E /R:5 /W:5
+
+echo.
+echo Copy operation complete!
+pause

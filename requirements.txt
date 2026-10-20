@@ -1,0 +1,5 @@
+# talon_gui.py uses only the Python standard library (tkinter, ctypes, subprocess),
+# so there is nothing to pip install.
+#
+# Needs: Python 3.8+ on Windows, with tkinter (included in the standard python.org installer).
+# Tested with Python 3.12.
