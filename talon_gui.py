@@ -7,6 +7,8 @@ preserves anything it does not understand (comments, blank lines, headers).
     python talon_gui.py            open the editor
     python talon_gui.py --selftest verify every .talon file round-trips unchanged
 """
+import copy
+import functools
 import os
 import re
 import subprocess
@@ -310,9 +312,19 @@ class CmdDialog(tk.Toplevel):
         top.pack(fill="both", expand=True)
 
         ttk.Label(top, text="Voice phrase(s)").grid(row=0, column=0, sticky="w", **pad)
-        phrase = ttk.Entry(top, textvariable=self.phrase, width=52)
-        phrase.grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Label(top, text='Separate alternates with "|", e.g.  tab new | new tab',
+        parts = [p.strip() for p in self.phrase.get().split("|")]
+        parts = parts[:2] + [" | ".join(parts[2:])] if len(parts) > 3 else parts
+        self.phrase_lines = [tk.StringVar(value=(parts[i] if i < len(parts) else ""))
+                             for i in range(3)]
+        lines = ttk.Frame(top)
+        lines.grid(row=0, column=1, sticky="ew", **pad)
+        entries = [ttk.Entry(lines, textvariable=v, width=52) for v in self.phrase_lines]
+        for e in entries:
+            e.pack(fill="x", pady=1)
+        phrase = entries[0]
+        for v in self.phrase_lines:
+            v.trace_add("write", lambda *_: self._join_phrase())
+        ttk.Label(top, text='Up to 3 alternates, one per line (joined with "|" automatically)',
                   foreground="gray40").grid(row=1, column=1, sticky="w", padx=8)
 
         kinds = ttk.Frame(top)
@@ -339,7 +351,6 @@ class CmdDialog(tk.Toplevel):
 
         for var in (self.phrase, self.kind, self.chain, self.insert):
             var.trace_add("write", lambda *_: self._update_preview())
-        self.custom.bind("<KeyRelease>", lambda _e: self._update_preview())
         self.bind("<KeyPress>", self._on_key)
         self.bind("<Escape>", lambda _e: self.destroy())
         self._show_kind()
@@ -372,11 +383,84 @@ class CmdDialog(tk.Toplevel):
 
     def _build_custom_panel(self):
         f = self.custom_panel = ttk.LabelFrame(
-            self.panel, text="Talon script (one action per line)", padding=8)
-        self.custom = tk.Text(f, width=56, height=8, font=("Consolas", 10), undo=True)
-        self.custom.pack(fill="both")
+            self.panel, text="Talon script (one action per line, runs top to bottom)", padding=8)
+        self.line_var = tk.StringVar()
+        entry = ttk.Entry(f, textvariable=self.line_var, font=("Consolas", 10), width=56)
+        entry.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 4))
+        entry.bind("<Return>", lambda _e: self._line_add())
+
+        self.stack = tk.Listbox(f, height=8, width=56, font=("Consolas", 10),
+                                activestyle="none", exportselection=False)
+        self.stack.grid(row=1, column=0, sticky="nsew")
+        self.stack.bind("<<ListboxSelect>>", self._line_pick)
+        self.stack.bind("<Delete>", lambda _e: self._line_delete())
         if self.cmd and self.cmd.kind == "custom":
-            self.custom.insert("1.0", self.cmd.value)
+            for l in self.cmd.value.split("\n"):
+                self.stack.insert("end", l)
+
+        side = ttk.Frame(f)
+        side.grid(row=1, column=1, sticky="n", padx=(6, 0))
+        for text, fn in (("Add", self._line_add), ("Update", self._line_update),
+                         ("Delete", self._line_delete), ("Move up", lambda: self._line_move(-1)),
+                         ("Move down", lambda: self._line_move(1))):
+            ttk.Button(side, text=text, command=fn).pack(fill="x", pady=1)
+        f.columnconfigure(0, weight=1)
+
+    # -- script line stack ---------------------------------------------------
+    def _line_sel(self):
+        sel = self.stack.curselection()
+        return sel[0] if sel else None
+
+    def _line_add(self):
+        text = self.line_var.get().rstrip()
+        if not text.strip():
+            return
+        i = self._line_sel()
+        at = "end" if i is None else i + 1  # insert below the selection
+        self.stack.insert(at, text)
+        self._line_select(self.stack.size() - 1 if at == "end" else at)
+        self.line_var.set("")
+        self._update_preview()
+
+    def _line_update(self):
+        i = self._line_sel()
+        if i is None or not self.line_var.get().strip():
+            return
+        self.stack.delete(i)
+        self.stack.insert(i, self.line_var.get().rstrip())
+        self._line_select(i)
+        self._update_preview()
+
+    def _line_delete(self):
+        i = self._line_sel()
+        if i is None:
+            return
+        self.stack.delete(i)
+        self.line_var.set("")
+        if self.stack.size():
+            self._line_select(min(i, self.stack.size() - 1))
+        self._update_preview()
+
+    def _line_move(self, step):
+        i = self._line_sel()
+        if i is None or not 0 <= i + step < self.stack.size():
+            return
+        text = self.stack.get(i)
+        self.stack.delete(i)
+        self.stack.insert(i + step, text)
+        self._line_select(i + step)
+        self._update_preview()
+
+    def _line_select(self, i):
+        self.stack.selection_clear(0, "end")
+        self.stack.selection_set(i)
+        self.stack.activate(i)
+        self.stack.see(i)
+
+    def _line_pick(self, _event=None):
+        i = self._line_sel()
+        if i is not None:
+            self.line_var.set(self.stack.get(i))
 
     def _show_kind(self):
         for p in (self.key_panel, self.insert_panel, self.custom_panel):
@@ -413,6 +497,7 @@ class CmdDialog(tk.Toplevel):
         for m in MODIFIERS:
             self.mod_vars[m].set(m in mods)
         self.key_var.set(key)
+        self._add_token()
         self.capturing = False
         self.capture_btn.configure(text="Capture keypress")
         return "break"
@@ -424,7 +509,10 @@ class CmdDialog(tk.Toplevel):
             return self.chain.get().strip()
         if kind == "insert":
             return self.insert.get()
-        return self.custom.get("1.0", "end").strip("\n")
+        return "\n".join(self.stack.get(0, "end"))
+
+    def _join_phrase(self):
+        self.phrase.set(" | ".join(s for s in (v.get().strip() for v in self.phrase_lines) if s))
 
     def _update_preview(self):
         value = self._value()
@@ -615,7 +703,28 @@ class NewProgramDialog(simpledialog.Dialog):
 # --------------------------------------------------------------------------
 # Main window
 # --------------------------------------------------------------------------
+def undoable(fn):
+    """Snapshot the current program before `fn`; drop it again if `fn` changed nothing."""
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        snap = self._snapshot()
+        before = snap and snap[0].render()
+        result = fn(self, *args, **kwargs)
+        if snap and self.doc is snap[0] and self.doc.render() == before:
+            return result
+        if snap:
+            self.undo_stack.append(snap)
+            del self.undo_stack[:-100]
+            self._update_undo_btn()
+        return result
+    return wrapper
+
+
 class App(tk.Tk):
+    def report_callback_exception(self, exc, val, tb):
+        import traceback
+        messagebox.showerror("Error", "".join(traceback.format_exception(exc, val, tb)))
+
     def __init__(self):
         super().__init__()
         self.title("Talon commands")
@@ -623,6 +732,7 @@ class App(tk.Tk):
         self.docs = find_docs()
         self.doc = None
         self.section = None
+        self.undo_stack = []
         self.exe_var, self.title_var = tk.StringVar(), tk.StringVar()
         self._build()
         self.refresh_programs()
@@ -671,6 +781,9 @@ class App(tk.Tk):
                          ("Duplicate", self._dup_cmd), ("Delete", self._del_cmd),
                          ("Move up", lambda: self._move(-1)), ("Move down", lambda: self._move(1))):
             ttk.Button(bar, text=text, command=fn).pack(side="left", padx=(0, 4))
+        self.undo_btn = ttk.Button(bar, text="Undo", command=self._undo, state="disabled")
+        self.undo_btn.pack(side="left", padx=(12, 0))
+        self.bind("<Control-z>", self._undo_key)
 
         cols = ttk.Frame(right)
         cols.pack(fill="both", expand=True)
@@ -766,7 +879,36 @@ class App(tk.Tk):
         i = int(sel[0])
         return i, self.section.nodes[i]
 
+    # -- undo ----------------------------------------------------------------
+    def _snapshot(self):
+        d = self.doc
+        if not d:
+            return None
+        sec = d.sections.index(self.section) if self.section in d.sections else 0
+        return (d, copy.deepcopy(d.header), copy.deepcopy(d.sections), d.dirty, sec)
+
+    def _update_undo_btn(self):
+        self.undo_btn.configure(state="normal" if self.undo_stack else "disabled")
+
+    def _undo_key(self, event):
+        if event.widget.winfo_class() in ("Entry", "TEntry", "Text", "TCombobox"):
+            return None
+        self._undo()
+        return "break"
+
+    def _undo(self):
+        if not self.undo_stack:
+            return
+        doc, header, sections, dirty, sec = self.undo_stack.pop()
+        doc.header, doc.sections, doc.dirty = header, sections, dirty
+        self.doc = doc
+        self.refresh_programs()
+        self._select_program()
+        self._reselect_section(doc.sections[sec] if sec < len(doc.sections) else None)
+        self._update_undo_btn()
+
     # -- commands ------------------------------------------------------------
+    @undoable
     def _add_cmd(self):
         if not self.section:
             messagebox.showinfo("No section", "Add a section first.")
@@ -779,6 +921,7 @@ class App(tk.Tk):
             self.doc.add_cmd(self.section, cmd)
             self.refresh_commands(select=self.section.nodes.index(cmd))
 
+    @undoable
     def _edit_cmd(self):
         i, cmd = self._selected()
         if cmd is None:
@@ -790,6 +933,7 @@ class App(tk.Tk):
             self.doc.dirty = True
             self.refresh_commands(select=i)
 
+    @undoable
     def _dup_cmd(self):
         i, cmd = self._selected()
         if cmd is None:
@@ -800,6 +944,7 @@ class App(tk.Tk):
         self.refresh_commands(select=i + 1)
         self._edit_cmd()
 
+    @undoable
     def _del_cmd(self):
         i, cmd = self._selected()
         if cmd is None:
@@ -809,6 +954,7 @@ class App(tk.Tk):
             self.doc.dirty = True
             self.refresh_commands()
 
+    @undoable
     def _move(self, step):
         i, cmd = self._selected()
         if cmd is None:
@@ -831,11 +977,13 @@ class App(tk.Tk):
             self.sec_list.selection_set(k)
             self._select_section()
 
+    @undoable
     def _add_section(self):
         name = simpledialog.askstring("New section", "Section name:", parent=self)
         if name and name.strip():
             self._reselect_section(self.doc.add_section(name.strip()))
 
+    @undoable
     def _rename_section(self):
         s = self.section
         if not s or s.title_line is None:
@@ -847,6 +995,7 @@ class App(tk.Tk):
             self.doc.dirty = True
             self._reselect_section(s)
 
+    @undoable
     def _delete_section(self):
         s = self.section
         if not s or s.title_line is None:
@@ -858,6 +1007,7 @@ class App(tk.Tk):
             self._select_program()
 
     # -- program / file ------------------------------------------------------
+    @undoable
     def _apply_target(self):
         if not self.doc:
             return

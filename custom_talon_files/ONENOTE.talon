@@ -15,11 +15,17 @@ zoom in:
     key(alt-w)
     sleep(10ms)
     key(e)
+    sleep(10ms)
+    key(alt-d)
 zoom out:
     key(alt-w)
     sleep(10ms)
     key(w)
+    sleep(10ms)
+    key(alt-d)
 zoom default:
     key(alt-w)
     sleep(10ms)
     key(1)
+    sleep(10ms)
+    key(alt-d)

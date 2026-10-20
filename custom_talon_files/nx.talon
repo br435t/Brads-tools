@@ -38,7 +38,7 @@ view fit | fit:  key(ctrl-f)
 view snap:  key(f8)
 view sketch:  key(shift-f8)
 view section | section:  key(ctrl-h)
-view region:  key(f6)
+view region | zoom region: key(f6)
 timestamp order:  key(ctrl-shift-f2)
 
 ### sketching
@@ -46,14 +46,9 @@ timestamp order:  key(ctrl-shift-f2)
 sketch line | line:  key(l)
 sketch circle | circle:  key(o)
 sketch rectangle | rectangle:  key(r)
-
 sketch arc | arc:  key(a)
-
 sketch profile | profile:  key(z)
-
 sketch trim | trim:  key(t)
-
-
 sketch dimension | dimension:  key(d)
 finish sketch | sketch finish:  key(ctrl-q)
 

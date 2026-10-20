@@ -33,10 +33,6 @@ volts | volt: insert("V")
 meters | meter: insert("m")
 seconds | second: insert("s")
 
-
-
-
-
 ### modifiers
 # talon commands
 milli: insert("m")
@@ -48,8 +44,3 @@ kilo: insert("k")
 ### constants
 # talon commands
 pi | pie: insert("pi")
-
-
-
-##################################################################### custom #####################################################################
-### custom scripts
