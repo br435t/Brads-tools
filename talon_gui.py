@@ -24,7 +24,7 @@ DEPLOY_DEST = Path(os.environ.get("APPDATA", "")) / "talon" / "user" / "my_talon
 
 SECTION_RE = re.compile(r"^###\s+\S")
 SEP_RE = re.compile(r"^-+\s*$")
-CMD_RE = re.compile(r"^([^\s#][^:]*?)\s*:(.*)$")
+CMD_RE = re.compile(r"^([^\s#:](?:\([^)]*\)|[^:])*?)\s*:(.*)$")  # colons allowed inside (...)
 KEY_RE = re.compile(r"^key\((.*)\)$")
 INSERT_RE = re.compile(r'^insert\("((?:[^"\\]|\\.)*)"\)$')
 RULE_RE = {
