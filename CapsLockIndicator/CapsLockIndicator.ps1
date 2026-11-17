@@ -1,4 +1,4 @@
-# Always-on-top floating overlay that shows whether Caps Lock is on.
+# Always-on-top floating overlay that shows whether Caps Lock and Num Lock are on.
 # Drag to move, right-click -> Exit to close.
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -12,6 +12,7 @@ public static class NativeKeys {
     [DllImport("user32.dll")]
     public static extern short GetKeyState(int nVirtKey);
     public static bool CapsOn() { return (GetKeyState(0x14) & 1) != 0; }
+    public static bool NumOn()  { return (GetKeyState(0x90) & 1) != 0; }
 }
 
 // Never takes focus and stays out of Alt-Tab.
@@ -29,29 +30,37 @@ public class NoActivateForm : Form {
 
 $onColor  = [System.Drawing.Color]::FromArgb(220, 60, 20)
 $offColor = [System.Drawing.Color]::FromArgb(70, 70, 70)
+$font     = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
 
 $form = New-Object NoActivateForm
 $form.FormBorderStyle = 'None'
 $form.StartPosition   = 'Manual'
 $form.TopMost         = $true
 $form.ShowInTaskbar   = $false
-$form.Size            = New-Object System.Drawing.Size(110, 36)
+$form.BackColor       = [System.Drawing.Color]::Black
+$form.Size            = New-Object System.Drawing.Size(224, 36)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.Location = New-Object System.Drawing.Point(($wa.Right - $form.Width - 20), ($wa.Bottom - $form.Height - 20))
 
-$label = New-Object System.Windows.Forms.Label
-$label.Dock      = 'Fill'
-$label.TextAlign = 'MiddleCenter'
-$label.ForeColor = [System.Drawing.Color]::White
-$label.Font      = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
-$form.Controls.Add($label)
+function New-StatusLabel([int]$x) {
+    $l = New-Object System.Windows.Forms.Label
+    $l.Location  = New-Object System.Drawing.Point($x, 0)
+    $l.Size      = New-Object System.Drawing.Size(110, 36)
+    $l.TextAlign = 'MiddleCenter'
+    $l.ForeColor = [System.Drawing.Color]::White
+    $l.Font      = $font
+    $form.Controls.Add($l)
+    return $l
+}
+$capsLabel = New-StatusLabel 0
+$numLabel  = New-StatusLabel 114
 
 # Right-click menu
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $exit = $menu.Items.Add('Exit')
 $exit.Add_Click({ $form.Close() })
-$form.ContextMenuStrip  = $menu
-$label.ContextMenuStrip = $menu
+$form.ContextMenuStrip = $menu
+foreach ($l in @($capsLabel, $numLabel)) { $l.ContextMenuStrip = $menu }
 
 # Drag to move
 $script:dragStart = $null
@@ -63,18 +72,22 @@ $move = {
     }
 }
 $up = { $script:dragStart = $null }
-foreach ($c in @($form, $label)) { $c.Add_MouseDown($down); $c.Add_MouseMove($move); $c.Add_MouseUp($up) }
+foreach ($c in @($form, $capsLabel, $numLabel)) { $c.Add_MouseDown($down); $c.Add_MouseMove($move); $c.Add_MouseUp($up) }
+
+# $alertWhen: the state that gets the orange highlight (Caps Lock: on, Num Lock: off).
+function Set-Status($label, [bool]$on, [string]$name, [bool]$alertWhen) {
+    if ($on) { $label.Text = "$name ON" } else { $label.Text = "$name off" }
+    if ($on -eq $alertWhen) { $label.BackColor = $onColor } else { $label.BackColor = $offColor }
+}
 
 # Poll state; only repaint on change
-$script:last = $null
+$script:lastCaps = $null
+$script:lastNum  = $null
 $update = {
-    $on = [NativeKeys]::CapsOn()
-    if ($on -ne $script:last) {
-        $script:last = $on
-        if ($on) { $label.Text = 'CAPS ON';  $form.BackColor = $onColor }
-        else     { $label.Text = 'caps off'; $form.BackColor = $offColor }
-        $label.BackColor = $form.BackColor
-    }
+    $caps = [NativeKeys]::CapsOn()
+    if ($caps -ne $script:lastCaps) { $script:lastCaps = $caps; Set-Status $capsLabel $caps 'CAPS' $true }
+    $num = [NativeKeys]::NumOn()
+    if ($num -ne $script:lastNum)   { $script:lastNum  = $num;  Set-Status $numLabel  $num  'NUM' $false }
 }
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 100
