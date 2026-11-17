@@ -1,0 +1,20 @@
+﻿# OS
+Thumbs.db
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Env / secrets
+.env
+.env.*
+
+# Dependencies / build
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+
