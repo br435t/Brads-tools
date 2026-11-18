@@ -60,6 +60,10 @@ Talon reloads `.talon` files when they change, so no restart is needed. Only `.t
 
 If older copies of the same files still exist in `my_talon\` (for example `my_talon\EDGE\edge.talon`), Talon loads both and every command is defined twice. Delete the old copies.
 
+## Local AI (talon-ai-tools + Ollama)
+
+Offline voice editing with a local model (`model fix grammar`, `model help`, and more), plus an on-screen status pill. See [docs/Talon AI Tools - Local Setup.md](docs/Talon%20AI%20Tools%20-%20Local%20Setup.md). Backups of the custom Talon files are in `talon_ai_tools_local\`; the status pill is in `AIIndicator\`.
+
 ## Notes
 
 - The editor keeps everything it doesn't understand (comments, blank lines, headers such as the `# web:` link), so saving an untouched file changes nothing.
