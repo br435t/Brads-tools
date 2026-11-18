@@ -1,2 +1,4 @@
 @echo off
-start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File "%~dp0CapsLockIndicator.ps1"
+rem Hands off to the VBS launcher, which starts PowerShell with no visible window.
+start "" wscript.exe "%~dp0Start-CapsLockIndicator.vbs"
+exit
