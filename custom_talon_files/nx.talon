@@ -8,6 +8,7 @@ app.exe: ugraf.exe
 # talon commands
 repeat:  key(f4)
 cancel:  key(escape)
+move to layer | changed too layer: key(alt-m)
 
 
 ### display
@@ -75,8 +76,15 @@ create hole | hole:  key(h)
 
 ### assemblies
 # talon commands
+Add component: key(alt-a)
 
 
 
 
 
+### Display
+# talon commands
+make translucent | display translucent: key(alt-f1)
+make solid | display solid: key(alt-f2)
+make wireframe | display wireframe: key(alt-f3)
+reset display: key(alt-f4)
