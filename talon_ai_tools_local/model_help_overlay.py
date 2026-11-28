@@ -51,6 +51,7 @@ def _build_pages() -> list[tuple[str, list[str]]]:
                 "",
                 "Other:  model take response  |  model apply clip",
                 "        model that was <text>  |  model clear context",
+                "        model all caps  |  lower case  |  sentence case  (no AI)",
                 "        model start debug  |  model stop debug",
             ],
         ),

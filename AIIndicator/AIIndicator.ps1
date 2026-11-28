@@ -4,6 +4,7 @@
 #   orange "AI working 3s"  - an llm request is in flight
 #   green  "AI done 4.2s"   - request just finished (shown for a few seconds)
 #   red    "Ollama OFF"     - Ollama server isn't running (local models will fail)
+# A cheat sheet of common voice commands sits above the pill (right-click to hide/show it).
 # Drag to move, right-click -> Exit to close.
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -37,23 +38,71 @@ $form.StartPosition   = 'Manual'
 $form.TopMost         = $true
 $form.ShowInTaskbar   = $false
 $form.BackColor       = $idleColor
-$form.Size            = New-Object System.Drawing.Size(150, 36)
-$wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$form.Location = New-Object System.Drawing.Point(($wa.Right - $form.Width - 20), ($wa.Bottom - $form.Height - 66))
+$pillHeight = 36
+$sheetText = @'
+ COMMON COMMANDS  (select text first)
+ model fix grammar        review pop-up
+ model fix grammar formally
+ model accept / reject    after the pop-up
+ model summarize
+ model explain
+ model make softer / stronger
+ model format bullets
+ model answer             answer the request
+ model <prompt> below     or: above, to clip
+ model <prompt> clip      use clipboard as input
+ model help               full list
+ ----------------------------------------------
+ model all caps           uppercase
+ model lower case         lowercase
+ model sentence case      Like this. And this.
+'@.TrimEnd()
 
+# Pill (status) along the bottom
 $label = New-Object System.Windows.Forms.Label
-$label.Dock      = 'Fill'
+$label.Dock      = 'Bottom'
+$label.Height    = $pillHeight
 $label.TextAlign = 'MiddleCenter'
 $label.ForeColor = [System.Drawing.Color]::White
 $label.Font      = $font
 $form.Controls.Add($label)
 
+# Cheat sheet fills the space above the pill; its colour never changes with status
+$sheet = New-Object System.Windows.Forms.Label
+$sheet.Font      = New-Object System.Drawing.Font('Consolas', 9)
+$sheet.ForeColor = [System.Drawing.Color]::FromArgb(230, 230, 230)
+$sheet.BackColor = [System.Drawing.Color]::FromArgb(35, 35, 35)
+$sheet.Padding   = New-Object System.Windows.Forms.Padding(4, 6, 6, 6)
+$sheet.Text      = $sheetText
+$sheet.AutoSize  = $true
+$sheetSize       = $sheet.PreferredSize
+$sheet.AutoSize  = $false
+$sheet.Dock      = 'Fill'
+$form.Controls.Add($sheet)
+$sheet.BringToFront()   # Fill must be docked after Bottom
+
+$form.Size = New-Object System.Drawing.Size([Math]::Max(150, $sheetSize.Width), ($sheetSize.Height + $pillHeight))
+$wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$form.Location = New-Object System.Drawing.Point(($wa.Right - $form.Width - 20), ($wa.Bottom - $form.Height - 66))
+
+# Show/hide the cheat sheet, keeping the pill where it is
+function Set-SheetVisible([bool]$show) {
+    $bottom = $form.Bottom
+    $sheet.Visible = $show
+    $form.Height   = if ($show) { $sheetSize.Height + $pillHeight } else { $pillHeight }
+    $form.Top      = $bottom - $form.Height
+}
+
 # Right-click menu
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
+$toggle = $menu.Items.Add('Cheat sheet')
+$toggle.Checked = $true
+$toggle.Add_Click({ $toggle.Checked = -not $toggle.Checked; Set-SheetVisible $toggle.Checked })
 $exit = $menu.Items.Add('Exit')
 $exit.Add_Click({ $form.Close() })
 $form.ContextMenuStrip  = $menu
 $label.ContextMenuStrip = $menu
+$sheet.ContextMenuStrip = $menu
 
 # Drag to move
 $script:dragStart = $null
@@ -65,7 +114,7 @@ $move = {
     }
 }
 $up = { $script:dragStart = $null }
-foreach ($c in @($form, $label)) { $c.Add_MouseDown($down); $c.Add_MouseMove($move); $c.Add_MouseUp($up) }
+foreach ($c in @($form, $label, $sheet)) { $c.Add_MouseDown($down); $c.Add_MouseMove($move); $c.Add_MouseUp($up) }
 
 function Set-Pill([string]$text, $color) {
     if ($label.Text -ne $text) { $label.Text = $text }

@@ -71,6 +71,14 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 - To add more prompts to the pop-up, add the start of their prompt text to `CONFIRM_PREFIXES` in the `.py` file.
 - Caveat: Accept pastes over whatever is selected at that moment. If the selection changes while the pop-up is open, the fix lands in the wrong place.
 
+### `model all caps` / `model lower case` / `model sentence case`
+
+[model_all_caps.py](../talon_ai_tools_local/model_all_caps.py), [model_all_caps.talon](../talon_ai_tools_local/model_all_caps.talon)
+
+- Uppercases (`all caps`), lowercases (`lower case`) or sentence-cases (`sentence case`) the selected text and pastes it back over the selection.
+- Sentence case lowercases everything, then capitalizes the first letter of the text, of each line, and after `.` `!` `?`, plus the word "I". Names and acronyms come out lowercase. It runs in Python, with no model call, so it is instant and can't reword anything.
+- With nothing selected it shows a notification and does nothing.
+
 ## AI status pill
 
 [AIIndicator/](../AIIndicator/) is an always-on-top PowerShell/WinForms overlay in the style of the CapsLockIndicator tool. It polls for running `llm` and `ollama` processes (no Talon changes needed).
@@ -81,6 +89,8 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 | orange `AI working 3s` | an `llm` request is in flight |
 | green `AI done 4.2s` | just finished (4 seconds) |
 | red `Ollama OFF` | the Ollama server isn't running |
+
+A cheat sheet of common `model` commands sits above the pill. Right-click and choose Cheat sheet to hide or show it; the list itself is `$sheetText` in `AIIndicator.ps1`.
 
 Drag to move; right-click, Exit to close. Start it with `AIIndicator\Start-AIIndicator.bat`.
 
