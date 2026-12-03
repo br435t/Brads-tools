@@ -62,7 +62,7 @@ If older copies of the same files still exist in `my_talon\` (for example `my_ta
 
 ## Local AI (talon-ai-tools + Ollama)
 
-Offline voice editing with a local model (`model fix grammar`, `model help`, and more), plus an on-screen status pill. See [docs/Talon AI Tools - Local Setup.md](docs/Talon%20AI%20Tools%20-%20Local%20Setup.md). Backups of the custom Talon files are in `talon_ai_tools_local\`; the status pill is in `AIIndicator\`.
+Offline voice editing with a local model (`model fix grammar`, `model help`, and more), plus an on-screen status pill. See [docs/Talon AI Tools - Local Setup.md](docs/Talon%20AI%20Tools%20-%20Local%20Setup.md). Backups of the custom Talon files are in `talon_ai_tools_local\`; the status pill is in `AI_Indicator\`.
 
 ## Notes
 

@@ -11,7 +11,17 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
+
+public static class TopMostHelper {
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    // Re-assert HWND_TOPMOST without moving, resizing or activating the window.
+    public static void KeepOnTop(IntPtr hWnd) {
+        SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // NOSIZE | NOMOVE | NOACTIVATE
+    }
+}
 
 // Never takes focus and stays out of Alt-Tab.
 public class NoActivateForm : Form {
@@ -159,5 +169,11 @@ $timer.Interval = 250
 $timer.Add_Tick($update)
 $timer.Start()
 & $update
+
+# Other topmost windows (taskbar, Start menu, other overlays) can cover us; push back on top periodically.
+$topTimer = New-Object System.Windows.Forms.Timer
+$topTimer.Interval = 500
+$topTimer.Add_Tick({ if (-not $menu.Visible) { [TopMostHelper]::KeepOnTop($form.Handle) } })
+$topTimer.Start()
 
 [System.Windows.Forms.Application]::Run($form)

@@ -81,7 +81,7 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 
 ## AI status pill
 
-[AIIndicator/](../AIIndicator/) is an always-on-top PowerShell/WinForms overlay in the style of the CapsLockIndicator tool. It polls for running `llm` and `ollama` processes (no Talon changes needed).
+[AI_Indicator/](../AI_Indicator/) is an always-on-top PowerShell/WinForms overlay in the style of the CapsLockIndicator tool. It polls for running `llm` and `ollama` processes (no Talon changes needed).
 
 | Pill | Meaning |
 |---|---|
@@ -90,11 +90,11 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 | green `AI done 4.2s` | just finished (4 seconds) |
 | red `Ollama OFF` | the Ollama server isn't running |
 
-A cheat sheet of common `model` commands sits above the pill. Right-click and choose Cheat sheet to hide or show it; the list itself is `$sheetText` in `AIIndicator.ps1`.
+A cheat sheet of common `model` commands sits above the pill. Right-click and choose Cheat sheet to hide or show it; the list itself is `$sheetText` in `AI_Indicator.ps1`.
 
-Drag to move; right-click, Exit to close. Start it with `AIIndicator\Start-AIIndicator.bat`.
+Drag to move; right-click, Exit to close. Start it with `AI_Indicator\Start-AI_Indicator.bat`.
 
-**Autostart:** `AI Indicator.lnk` in `shell:startup` (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`). It targets `cmd.exe /c "<path to the .bat>"`, minimized, so it breaks if the `AIIndicator` folder moves. Delete the shortcut to turn autostart off.
+**Autostart:** `AI Indicator.lnk` in `shell:startup` (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`). It targets `cmd.exe /c "<path to the .bat>"`, minimized, so it breaks if the `AI_Indicator` folder moves. Delete the shortcut to turn autostart off.
 
 ## Known limitations
 
