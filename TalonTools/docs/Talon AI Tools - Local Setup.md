@@ -81,7 +81,7 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 
 ## AI status pill
 
-[AI_Indicator/](../AI_Indicator/) is an always-on-top PowerShell/WinForms overlay in the style of the CapsLockIndicator tool. It polls for running `llm` and `ollama` processes (no Talon changes needed).
+The status pill and the cheat sheet of common `model` commands are part of the [HUD](../../HUD/), an always-on-top overlay that also shows Caps Lock, Num Lock and mic mute state. It polls for running `llm` and `ollama` processes (no Talon changes needed).
 
 | Pill | Meaning |
 |---|---|
@@ -90,11 +90,7 @@ These are separate files, not edits to the cloned repo, so `git pull` in talon-a
 | green `AI done 4.2s` | just finished (4 seconds) |
 | red `Ollama OFF` | the Ollama server isn't running |
 
-A cheat sheet of common `model` commands sits above the pill. Right-click and choose Cheat sheet to hide or show it; the list itself is `$sheetText` in `AI_Indicator.ps1`.
-
-Drag to move; right-click, Exit to close. Start it with `AI_Indicator\Start-AI_Indicator.bat`.
-
-**Autostart:** `AI Indicator.lnk` in `shell:startup` (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`). It targets `cmd.exe /c "<path to the .bat>"`, minimized, so it breaks if the `AI_Indicator` folder moves. Delete the shortcut to turn autostart off.
+Right-click the HUD and choose Cheat sheet to hide or show the cheat sheet; the list itself is `$sheetText` in `HUD\HUD.ps1`. Start, autostart and other details are in the [HUD README](../../HUD/README.md).
 
 ## Known limitations
 

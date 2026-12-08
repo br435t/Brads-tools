@@ -1,4 +1,4 @@
 ﻿# Brads-tools
 
-- [CapsLockIndicator](CapsLockIndicator/) - always-on-top overlay showing Caps Lock state
-- [TalonTools](TalonTools/) - Talon Voice custom commands, editor GUI, local AI tools and AI status indicator
+- [HUD](HUD/) - always-on-top overlay: Caps Lock / Num Lock / mic mute state, Talon AI status and cheat sheet
+- [TalonTools](TalonTools/) - Talon Voice custom commands, editor GUI and local AI tools
