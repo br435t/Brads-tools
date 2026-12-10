@@ -21,6 +21,8 @@ from tkinter import messagebox, simpledialog, ttk
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "custom_talon_files"  # all .talon files live here
 DEPLOY_DEST = Path(os.environ.get("APPDATA", "")) / "talon" / "user" / "my_talon" / "custom_talon_files"
+TOAST_DIR = ROOT / "talon_command_toast"  # command confirmation toast plugin
+TOAST_DEST = DEPLOY_DEST.parent / "command_toast"
 
 SECTION_RE = re.compile(r"^###\s+\S")
 SEP_RE = re.compile(r"^-+\s*$")
@@ -1068,17 +1070,20 @@ class App(tk.Tk):
             self._save_all()
         if not messagebox.askyesno("Deploy", f"Copy all .talon files to\n{DEPLOY_DEST}\n\nContinue?"):
             return
-        cmd = ["robocopy", str(DATA_DIR), str(DEPLOY_DEST), "*.talon", "/R:2", "/W:2", "/NP"]
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except OSError as e:
-            messagebox.showerror("Deploy failed", str(e))
-            return
-        if r.returncode < 8:  # robocopy: 0-7 are success codes
-            self.status.configure(text="Deployed to Talon (it reloads files automatically)")
-        else:
-            messagebox.showerror("Deploy failed", (r.stdout + r.stderr)[-1500:])
+        jobs = [["robocopy", str(DATA_DIR), str(DEPLOY_DEST), "*.talon", "/R:2", "/W:2", "/NP"]]
+        if TOAST_DIR.is_dir():
+            jobs.append(["robocopy", str(TOAST_DIR), str(TOAST_DEST), "*.py", "*.talon", "/R:2", "/W:2", "/NP"])
+        for cmd in jobs:
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as e:
+                messagebox.showerror("Deploy failed", str(e))
+                return
+            if r.returncode >= 8:  # robocopy: 0-7 are success codes
+                messagebox.showerror("Deploy failed", (r.stdout + r.stderr)[-1500:])
+                return
+        self.status.configure(text="Deployed to Talon (it reloads files automatically)")
 
     def _close(self):
         if any(d.dirty for d in self.docs):

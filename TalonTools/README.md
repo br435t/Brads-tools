@@ -10,6 +10,7 @@ Per-application voice commands for [Talon Voice](https://talon.wiki), edited wit
 | `custom_talon_files\*.talon` | The command files, one per program, no subfolders. This is the source of truth. |
 | `ARCHIVE\` | Retired files: the old Excel sheets and the old per-app folders. Not used any more. |
 | `export_talon.ps1` | Legacy Excel-to-`.talon` exporter. Only for the archived sheets; don't run it over `custom_talon_files`. |
+| `talon_command_toast\` | Talon plugin that shows a short confirmation after each voice command. |
 | `talon_cheat_sheet.pdf`, `talon_user_backup.zip` | Reference sheet and a backup of the Talon user directory. |
 
 ## Run the editor
@@ -59,6 +60,14 @@ Deploy copies `custom_talon_files\` to:
 Talon reloads `.talon` files when they change, so no restart is needed. Only `.talon` files are copied; nothing is deleted at the destination.
 
 If older copies of the same files still exist in `my_talon\` (for example `my_talon\EDGE\edge.talon`), Talon loads both and every command is defined twice. Delete the old copies.
+
+## Command toast
+
+After Talon runs a command (for example "copy that"), a small pill such as `● copy that` appears in the bottom-right of the main screen, above the HUD, for about 1.5 seconds. Each new command replaces the previous pill. Dictation mode and speech heard while Talon is asleep don't show a toast.
+
+- Source: `talon_command_toast\`. **Deploy to Talon** copies it to `%APPDATA%\talon\user\my_talon\command_toast\`.
+- Say `toast off` / `toast on` to turn it off or on. It turns back on when Talon restarts.
+- Settings (change them in a `settings():` block): `user.command_toast_ms` (default 1500), `user.command_toast_y_offset` (default 220 px from the bottom), `user.command_toast_x_offset` (default 20 px from the right), `user.command_toast_show`.
 
 ## Local AI (talon-ai-tools + Ollama)
 
