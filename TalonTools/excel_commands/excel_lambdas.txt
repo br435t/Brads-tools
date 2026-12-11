@@ -1,0 +1,6 @@
+# Custom Excel functions (named LAMBDAs) added by add_excel_lambdas.ps1.
+# One per line:  NAME | description shown in Excel | =LAMBDA(...)
+# Write formulas in English with commas, like the formula bar.
+# Re-running the script updates any function whose definition changed here.
+
+SHOWFORMULA | Shows a cell's formula, "INPUT" for a typed value, or blank for an empty cell. | =LAMBDA(ref, IF(ISBLANK(ref), "", IF(ISFORMULA(ref), FORMULATEXT(ref), "INPUT")))

@@ -49,6 +49,55 @@ python talon_gui.py --selftest
 
 Format reference: <https://talon.wiki/Customization/talon-files>
 
+## Excel function commands
+
+`custom_talon_files\excel.talon` is generated; don't edit it by hand or in the GUI. Edit `excel_commands\excel_functions.xlsx` instead:
+
+- **Include** (Yes/No dropdown): whether the function gets commands.
+- **Spoken**: what you say after `function` / `formula`, alternatives separated by `|`. Lower-case words only, numbers spelled out.
+- **Category**: the `###` section it goes in.
+
+Each included row gives `function <spoken>` → `NAME(` and `formula <spoken>` → `=NAME(`. Save the sheet, then double-click `excel_commands\build_excel_talon.bat` to rebuild `excel.talon` and deploy it. Duplicate or invalid phrases are listed and nothing is written. Needs `openpyxl` (`pip install openpyxl`).
+
+### Cell names
+
+`custom_talon_files\excel_cells.talon` is hand-written (edit it normally) and is deployed by `build_excel_talon.bat` too. Column letters use the Talon alphabet:
+
+| Say | Types |
+|---|---|
+| cell bat nine | `B9` |
+| cell air bat twelve | `AB12` |
+| cell bat nine through bat twenty | `B9:B20` |
+| absolute cell bat nine (… through …) | `$B$9` (`$B$9:$D$20`) |
+| toggle absolute | F4 (cycles `$` on the reference at the cursor) |
+| column bat (through drum) | `B:B` (`B:D`) |
+| row nine (through twelve) | `9:9` (`9:12`) |
+| go cell bat nine (through …) | jumps to / selects it via Ctrl+G |
+
+"to" works in place of "through".
+
+Table selection (cursor inside a formatted table; single presses stay inside the table):
+
+| Say | Key | Selects |
+|---|---|---|
+| grab / select column | Ctrl+Space | the table column's data |
+| grab / select full column | Ctrl+Space ×2 | the column plus header/total |
+| grab / select row | Shift+Space | the table row |
+| grab / select table | Ctrl+A | the table data |
+| grab / select full table | Ctrl+A ×2 | the table plus headers/totals |
+
+### Custom functions (LAMBDAs)
+
+`excel_commands\excel_lambdas.txt` lists custom functions as named LAMBDAs, one per line: `NAME | description | =LAMBDA(...)`. A LAMBDA lives inside the workbook, so files stay `.xlsx` and work for anyone who opens them.
+
+- Say **add custom functions** in Excel to add (or update) all of them in the active workbook. This runs `excel_commands\add_excel_lambdas.ps1`.
+- New workbooks (Ctrl+N) already have them, from `XLSTART\Book.xltx`. After you edit the list, rebuild that template with `powershell -ExecutionPolicy Bypass -File excel_commands\add_excel_lambdas.ps1 -Template`.
+- Add a row to `excel_functions.xlsx` too, so that `formula <spoken>` types it.
+
+| Function | Returns |
+|---|---|
+| `SHOWFORMULA(ref)` | the formula in `ref`, `INPUT` if it's a typed value, blank if it's empty |
+
 ## Deploying to Talon
 
 Deploy copies `custom_talon_files\` to:
