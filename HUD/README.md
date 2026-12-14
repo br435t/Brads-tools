@@ -11,7 +11,8 @@ A small always-on-top overlay in the bottom-right corner of the screen. It never
 | gray `AI idle` | nothing running |
 | orange `AI working 3s` | an `llm` request is in flight |
 | green `AI done 4.2s` | a request just finished (shown for 4 seconds) |
-| red `Ollama OFF` | the Ollama server isn't running, so local models will fail |
+| red `Ollama OFF - click to start` | the Ollama server isn't running, so local models will fail. Click it to start Ollama |
+| orange `Starting Ollama...` | you clicked to start it; turns gray once the server is up (gives up after 30 s) |
 | `CAPS ON` / `CAPS off` | orange when Caps Lock is on |
 | `NUM ON` / `NUM off` | orange when Num Lock is off |
 | gray `MIC live` | sound is coming through the default recording device |

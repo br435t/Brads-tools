@@ -1,9 +1,17 @@
 # Always-on-top HUD, bottom-right of the screen:
 #   - cheat sheet of Talon AI commands (right-click -> Cheat sheet to hide/show)
 #   - AI pill: whether Talon AI Tools is waiting on the model, and whether Ollama is running
+#     (when Ollama is off, click the pill to start it)
 #   - CAPS / NUM: Caps Lock and Num Lock state
 #   - MIC: whether the default microphone is muted (in Windows, or by the HyperX headset's mute button)
 # Drag to move, right-click -> Exit to close.
+
+# Only one HUD at a time: close any copy that's already running. Two overlapping always-on-top
+# windows keep pushing each other to the front, which looks like flickering.
+$self = $PSCommandPath.ToLowerInvariant()
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains("-file `"$self`"") } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
@@ -329,7 +337,14 @@ $move = {
         $form.Location = New-Object System.Drawing.Point(($script:formStart.X + $p.X - $script:dragStart.X), ($script:formStart.Y + $p.Y - $script:dragStart.Y))
     }
 }
-$up = { $script:dragStart = $null }
+$up = {
+    # A click (not a drag) on the red "Ollama OFF" pill starts Ollama
+    if ($script:dragStart -and $_.Button -eq 'Left' -and $this -eq $aiLabel -and -not $script:ollamaUp -and -not $script:ollamaStarting) {
+        $p = [System.Windows.Forms.Cursor]::Position
+        if ([Math]::Abs($p.X - $script:dragStart.X) + [Math]::Abs($p.Y - $script:dragStart.Y) -lt 5) { Start-Ollama }
+    }
+    $script:dragStart = $null
+}
 foreach ($c in $controls) { $c.Add_MouseDown($down); $c.Add_MouseMove($move); $c.Add_MouseUp($up) }
 
 function Set-Badge($label, [string]$text, $color) {
@@ -361,12 +376,34 @@ function Update-Mic {
 }
 
 # --- AI: Talon AI Tools runs an `llm` process per request; local models need `ollama` running ---
-#   gray "AI idle", orange "AI working 3s", green "AI done 4.2s" (for 4 s), red "Ollama OFF"
+#   gray "AI idle", orange "AI working 3s", green "AI done 4.2s" (for 4 s), red "Ollama OFF" (click to start)
 $script:aiStarted  = $null
+$script:ollamaStarting = $null   # when the pill was clicked to start Ollama
 $script:doneUntil  = [DateTime]::MinValue
 $script:doneText   = ''
 $script:ollamaUp   = $true
+
+# Start Ollama: the tray app (which runs the server), or failing that `ollama serve` in a hidden window
+function Start-Ollama {
+    try {
+        $app = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama app.exe'
+        if (Test-Path $app) { Start-Process $app }
+        else {
+            $cmd = Get-Command ollama -ErrorAction Stop
+            Start-Process $cmd.Source 'serve' -WindowStyle Hidden
+        }
+        $script:ollamaStarting = [DateTime]::Now
+    } catch {
+        Set-Badge $aiLabel 'Ollama not found' $redColor
+    }
+}
+
 function Update-AI([bool]$checkOllama) {
+    # While starting, check every call so the pill turns gray as soon as the server is up
+    if ($script:ollamaStarting) {
+        $checkOllama = $true
+        if (([DateTime]::Now - $script:ollamaStarting).TotalSeconds -gt 30) { $script:ollamaStarting = $null }
+    }
     if ($checkOllama) { $script:ollamaUp = [bool][System.Diagnostics.Process]::GetProcessesByName('ollama') }
     $busy = [bool][System.Diagnostics.Process]::GetProcessesByName('llm')
     $now  = [DateTime]::Now
@@ -381,8 +418,11 @@ function Update-AI([bool]$checkOllama) {
         $script:aiStarted = $null
     }
     if ($now -lt $script:doneUntil)  { Set-Badge $aiLabel $script:doneText $greenColor }
-    elseif (-not $script:ollamaUp)   { Set-Badge $aiLabel 'Ollama OFF' $redColor }
-    else                             { Set-Badge $aiLabel 'AI idle' $grayColor }
+    elseif ($script:ollamaUp)        { Set-Badge $aiLabel 'AI idle' $grayColor; $script:ollamaStarting = $null }
+    elseif ($script:ollamaStarting)  { Set-Badge $aiLabel 'Starting Ollama...' $orangeColor }
+    else                             { Set-Badge $aiLabel 'Ollama OFF - click to start' $redColor }
+    $cursor = if (-not $script:ollamaUp -and -not $script:ollamaStarting) { [System.Windows.Forms.Cursors]::Hand } else { [System.Windows.Forms.Cursors]::Default }
+    if ($aiLabel.Cursor -ne $cursor) { $aiLabel.Cursor = $cursor }
 }
 
 # One 100 ms timer: keys and mic every tick, AI processes every 300 ms, Ollama every 3 s
