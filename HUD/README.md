@@ -2,6 +2,7 @@
 
 A small always-on-top overlay in the bottom-right corner of the screen. It never takes keyboard focus. From top to bottom it shows:
 
+1. **Command toast**: the last Talon command, such as `● copy that`, for about 1.5 seconds after you say it. The row appears only while there's a toast, and the HUD grows upward to make room. Talon's [command toast plugin](../TalonTools/README.md#command-toast) sends it over UDP on `127.0.0.1:47311`.
 1. **Cheat sheet** of common Talon AI commands. Right-click -> Cheat sheet to hide or show it. The list is `$sheetText` in `HUD.ps1`.
 2. **AI pill**, the status of [Talon AI Tools](../TalonTools/docs/Talon%20AI%20Tools%20-%20Local%20Setup.md). It watches for the `llm` and `ollama` processes, so Talon needs no changes.
 3. **CAPS | NUM | MIC** badges.

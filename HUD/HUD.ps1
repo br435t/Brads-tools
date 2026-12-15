@@ -1,4 +1,6 @@
 # Always-on-top HUD, bottom-right of the screen:
+#   - command toast: the last Talon command (e.g. "copy that"), shown for a moment after each one.
+#     Talon's command_toast plugin sends it over UDP to 127.0.0.1:$toastPort.
 #   - cheat sheet of Talon AI commands (right-click -> Cheat sheet to hide/show)
 #   - AI pill: whether Talon AI Tools is waiting on the model, and whether Ollama is running
 #     (when Ollama is off, click the pill to start it)
@@ -293,39 +295,50 @@ $sheetSize       = $sheet.PreferredSize
 $sheet.AutoSize  = $false
 $form.Controls.Add($sheet)
 
+# Command toast (top row, only while a toast is showing)
+$toastLabel = New-Badge
+$toastLabel.TextAlign    = 'MiddleLeft'
+$toastLabel.AutoEllipsis = $true
+$toastLabel.Padding      = New-Object System.Windows.Forms.Padding(8, 0, 8, 0)
+$toastLabel.BackColor    = [System.Drawing.Color]::FromArgb(35, 35, 35)
+$toastLabel.Visible      = $false
+
 $aiLabel   = New-Badge   # AI status pill (middle row, full width)
 $capsLabel = New-Badge   # bottom row: CAPS | NUM | MIC
 $numLabel  = New-Badge
 $micLabel  = New-Badge
 
-# Layout: [cheat sheet] / [AI pill] / [CAPS | NUM | MIC], 4px gaps
+# Layout: [toast] / [cheat sheet] / [AI pill] / [CAPS | NUM | MIC], 4px gaps
 $badgeH = 36; $gap = 4
 $width  = [Math]::Max($sheetSize.Width, 3 * 110 + 2 * $gap)
 $third  = [int](($width - 2 * $gap) / 3)
-function Set-Layout([bool]$showSheet) {
+$script:showSheet = $true
+$script:showToast = $false
+function Set-Layout {
     $y = 0
-    $sheet.Visible = $showSheet
-    if ($showSheet) { $sheet.SetBounds(0, 0, $width, $sheetSize.Height); $y = $sheetSize.Height + $gap }
+    $toastLabel.Visible = $script:showToast
+    if ($script:showToast) { $toastLabel.SetBounds(0, 0, $width, $badgeH); $y = $badgeH + $gap }
+    $sheet.Visible = $script:showSheet
+    if ($script:showSheet) { $sheet.SetBounds(0, $y, $width, $sheetSize.Height); $y += $sheetSize.Height + $gap }
     $aiLabel.SetBounds(0, $y, $width, $badgeH); $y += $badgeH + $gap
     $capsLabel.SetBounds(0, $y, $third, $badgeH)
     $numLabel.SetBounds($third + $gap, $y, $third, $badgeH)
     $micLabel.SetBounds(2 * ($third + $gap), $y, $width - 2 * ($third + $gap), $badgeH)
-    $bottom = $form.Bottom
-    $form.Size = New-Object System.Drawing.Size($width, ($y + $badgeH))
-    $form.Top  = $bottom - $form.Height   # grow/shrink upward, keeping the badges where they are
+    $h = $y + $badgeH
+    $form.SetBounds($form.Left, $form.Bottom - $h, $width, $h)   # grow/shrink upward, keeping the badges where they are
 }
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-Set-Layout $true
+Set-Layout
 $form.Location = New-Object System.Drawing.Point(($wa.Right - $form.Width - 20), ($wa.Bottom - $form.Height - 20))
 
 # Right-click menu
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $toggle = $menu.Items.Add('Cheat sheet')
 $toggle.Checked = $true
-$toggle.Add_Click({ $toggle.Checked = -not $toggle.Checked; Set-Layout $toggle.Checked })
+$toggle.Add_Click({ $toggle.Checked = -not $toggle.Checked; $script:showSheet = $toggle.Checked; Set-Layout })
 $exit = $menu.Items.Add('Exit')
 $exit.Add_Click({ $form.Close() })
-$controls = @($form, $sheet, $aiLabel, $capsLabel, $numLabel, $micLabel)
+$controls = @($form, $toastLabel, $sheet, $aiLabel, $capsLabel, $numLabel, $micLabel)
 foreach ($c in $controls) { $c.ContextMenuStrip = $menu }
 
 # Drag to move
@@ -425,9 +438,34 @@ function Update-AI([bool]$checkOllama) {
     if ($aiLabel.Cursor -ne $cursor) { $aiLabel.Cursor = $cursor }
 }
 
-# One 100 ms timer: keys and mic every tick, AI processes every 300 ms, Ollama every 3 s
+# --- Command toast: Talon sends "<ms>\t<text>" to this port after each command (ms 0 = clear) ---
+$toastPort = 47311   # must match HUD_ADDR in TalonTools\talon_command_toast\command_toast.py
+$script:toastUntil = [DateTime]::MinValue
+try {
+    $toastSock = New-Object System.Net.Sockets.UdpClient(
+        (New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $toastPort)))
+} catch { $toastSock = $null }   # port taken: run without toasts
+function Update-Toast {
+    $msg = $null
+    while ($toastSock -and $toastSock.Available -gt 0) {   # keep only the newest message
+        $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
+        $msg = [System.Text.Encoding]::UTF8.GetString($toastSock.Receive([ref]$ep))
+    }
+    if ($msg) {
+        $ms, $text = $msg -split "`t", 2
+        if (($ms -as [int]) -gt 0 -and $text) {
+            $toastLabel.Text = [char]0x25CF + ' ' + $text   # dot + "copy that"
+            $script:toastUntil = [DateTime]::Now.AddMilliseconds([int]$ms)
+        } else { $script:toastUntil = [DateTime]::MinValue }
+    }
+    $show = [DateTime]::Now -lt $script:toastUntil
+    if ($show -ne $script:showToast) { $script:showToast = $show; Set-Layout }
+}
+
+# One 100 ms timer: toast, keys and mic every tick, AI processes every 300 ms, Ollama every 3 s
 $script:tick = 0
 $update = {
+    Update-Toast
     Update-Keys
     Update-Mic
     if ($script:tick % 3 -eq 0) { Update-AI ($script:tick % 30 -eq 0) }

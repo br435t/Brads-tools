@@ -112,11 +112,11 @@ If older copies of the same files still exist in `my_talon\` (for example `my_ta
 
 ## Command toast
 
-After Talon runs a command (for example "copy that"), a small pill such as `● copy that` appears in the bottom-right of the main screen, above the HUD, for about 1.5 seconds. Each new command replaces the previous pill. Dictation mode and speech heard while Talon is asleep don't show a toast.
+After Talon runs a command (for example "copy that"), the [HUD](../HUD/README.md) shows it as its own row at the top, such as `● copy that`, for about 1.5 seconds. Each new command replaces the previous one. Dictation mode and speech heard while Talon is asleep don't show a toast. The plugin sends the text to the HUD over UDP on `127.0.0.1:47311`, so nothing shows if the HUD isn't running.
 
 - Source: `talon_command_toast\`. **Deploy to Talon** copies it to `%APPDATA%\talon\user\my_talon\command_toast\`.
 - Say `toast off` / `toast on` to turn it off or on. It turns back on when Talon restarts.
-- Settings (change them in a `settings():` block): `user.command_toast_ms` (default 1500), `user.command_toast_y_offset` (default 220 px from the bottom), `user.command_toast_x_offset` (default 20 px from the right), `user.command_toast_show`.
+- Settings (change them in a `settings():` block): `user.command_toast_ms` (default 1500), `user.command_toast_show`.
 
 ## Local AI (talon-ai-tools + Ollama)
 
