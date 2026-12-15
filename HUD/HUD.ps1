@@ -6,6 +6,8 @@
 #     (when Ollama is off, click the pill to start it)
 #   - CAPS / NUM: Caps Lock and Num Lock state
 #   - MIC: whether the default microphone is muted (in Windows, or by the HyperX headset's mute button)
+#   - Talon icon (right of MIC): sun = awake, moon = asleep; click to toggle
+#     (talks to the same command_toast plugin, on the same UDP socket)
 # Drag to move, right-click -> Exit to close.
 
 # Only one HUD at a time: close any copy that's already running. Two overlapping always-on-top
@@ -304,14 +306,17 @@ $toastLabel.BackColor    = [System.Drawing.Color]::FromArgb(35, 35, 35)
 $toastLabel.Visible      = $false
 
 $aiLabel   = New-Badge   # AI status pill (middle row, full width)
-$capsLabel = New-Badge   # bottom row: CAPS | NUM | MIC
+$capsLabel = New-Badge   # bottom row: CAPS | NUM | MIC | Talon icon
 $numLabel  = New-Badge
 $micLabel  = New-Badge
+$talonLabel = New-Badge  # Talon awake/asleep icon (click to toggle)
+$talonLabel.Font = New-Object System.Drawing.Font('Segoe Fluent Icons', 14)
+$talonTip = New-Object System.Windows.Forms.ToolTip
 
-# Layout: [toast] / [cheat sheet] / [AI pill] / [CAPS | NUM | MIC], 4px gaps
+# Layout: [toast] / [cheat sheet] / [AI pill] / [CAPS | NUM | MIC | Talon], 4px gaps
 $badgeH = 36; $gap = 4
-$width  = [Math]::Max($sheetSize.Width, 3 * 110 + 2 * $gap)
-$third  = [int](($width - 2 * $gap) / 3)
+$width  = [Math]::Max($sheetSize.Width, 3 * 110 + 3 * $gap + $badgeH)
+$third  = [int](($width - $badgeH - 3 * $gap) / 3)
 $script:showSheet = $true
 $script:showToast = $false
 function Set-Layout {
@@ -323,7 +328,8 @@ function Set-Layout {
     $aiLabel.SetBounds(0, $y, $width, $badgeH); $y += $badgeH + $gap
     $capsLabel.SetBounds(0, $y, $third, $badgeH)
     $numLabel.SetBounds($third + $gap, $y, $third, $badgeH)
-    $micLabel.SetBounds(2 * ($third + $gap), $y, $width - 2 * ($third + $gap), $badgeH)
+    $micLabel.SetBounds(2 * ($third + $gap), $y, $width - 2 * ($third + $gap) - $gap - $badgeH, $badgeH)
+    $talonLabel.SetBounds($width - $badgeH, $y, $badgeH, $badgeH)
     $h = $y + $badgeH
     $form.SetBounds($form.Left, $form.Bottom - $h, $width, $h)   # grow/shrink upward, keeping the badges where they are
 }
@@ -338,7 +344,7 @@ $toggle.Checked = $true
 $toggle.Add_Click({ $toggle.Checked = -not $toggle.Checked; $script:showSheet = $toggle.Checked; Set-Layout })
 $exit = $menu.Items.Add('Exit')
 $exit.Add_Click({ $form.Close() })
-$controls = @($form, $toastLabel, $sheet, $aiLabel, $capsLabel, $numLabel, $micLabel)
+$controls = @($form, $toastLabel, $sheet, $talonLabel, $aiLabel, $capsLabel, $numLabel, $micLabel)
 foreach ($c in $controls) { $c.ContextMenuStrip = $menu }
 
 # Drag to move
@@ -351,10 +357,13 @@ $move = {
     }
 }
 $up = {
-    # A click (not a drag) on the red "Ollama OFF" pill starts Ollama
-    if ($script:dragStart -and $_.Button -eq 'Left' -and $this -eq $aiLabel -and -not $script:ollamaUp -and -not $script:ollamaStarting) {
+    # A click (not a drag): on the Talon row toggles sleep; on the red "Ollama OFF" pill starts Ollama
+    if ($script:dragStart -and $_.Button -eq 'Left') {
         $p = [System.Windows.Forms.Cursor]::Position
-        if ([Math]::Abs($p.X - $script:dragStart.X) + [Math]::Abs($p.Y - $script:dragStart.Y) -lt 5) { Start-Ollama }
+        if ([Math]::Abs($p.X - $script:dragStart.X) + [Math]::Abs($p.Y - $script:dragStart.Y) -lt 5) {
+            if ($this -eq $talonLabel) { Switch-TalonSleep }
+            elseif ($this -eq $aiLabel -and -not $script:ollamaUp -and -not $script:ollamaStarting) { Start-Ollama }
+        }
     }
     $script:dragStart = $null
 }
@@ -444,13 +453,26 @@ $script:toastUntil = [DateTime]::MinValue
 try {
     $toastSock = New-Object System.Net.Sockets.UdpClient(
         (New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, $toastPort)))
+    # SIO_UDP_CONNRESET off: a reply to a Talon that has since closed shouldn't make Receive throw
+    [void]$toastSock.Client.IOControl(-1744830452, [byte[]](0, 0, 0, 0), $null)
 } catch { $toastSock = $null }   # port taken: run without toasts
+# The same plugin also sends "talon\tawake\t<port>" / "talon\tasleep\t<port>" about once a second;
+# we reply "sleep" / "wake" to 127.0.0.1:<port>.
+$script:talonEP    = $null
+$script:talonState = $null
+$script:talonSeen  = [DateTime]::MinValue
 function Update-Toast {
     $msg = $null
-    while ($toastSock -and $toastSock.Available -gt 0) {   # keep only the newest message
+    while ($toastSock -and $toastSock.Available -gt 0) {
         $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
-        $msg = [System.Text.Encoding]::UTF8.GetString($toastSock.Receive([ref]$ep))
+        try { $m = [System.Text.Encoding]::UTF8.GetString($toastSock.Receive([ref]$ep)) } catch { continue }
+        if ($m -like "talon`t*") {
+            $null, $script:talonState, $port = $m -split "`t"
+            if ($port -as [int]) { $script:talonEP = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Loopback, [int]$port) }
+            $script:talonSeen  = [DateTime]::Now
+        } else { $msg = $m }   # keep only the newest toast
     }
+    Update-TalonBadge
     if ($msg) {
         $ms, $text = $msg -split "`t", 2
         if (($ms -as [int]) -gt 0 -and $text) {
@@ -460,6 +482,30 @@ function Update-Toast {
     }
     $show = [DateTime]::Now -lt $script:toastUntil
     if ($show -ne $script:showToast) { $script:showToast = $show; Set-Layout }
+}
+
+# --- Talon icon (Segoe Fluent Icons): gray sun = awake, orange moon = asleep; click to toggle.
+#     Dim X when no heartbeat for 3 s (Talon not running, or the command_toast plugin not deployed).
+$sunGlyph  = [string][char]0xE706
+$moonGlyph = [string][char]0xE708
+$offGlyph  = [string][char]0xE711
+$dimText   = [System.Drawing.Color]::FromArgb(150, 150, 150)
+function Update-TalonBadge {
+    $connected = ([DateTime]::Now - $script:talonSeen).TotalSeconds -lt 3
+    if (-not $connected)                     { $g = $offGlyph;  $c = $grayColor;   $fg = $dimText; $tip = 'Talon not connected' }
+    elseif ($script:talonState -eq 'asleep') { $g = $moonGlyph; $c = $orangeColor; $fg = [System.Drawing.Color]::White; $tip = 'Talon asleep - click to wake' }
+    else                                     { $g = $sunGlyph;  $c = $grayColor;   $fg = [System.Drawing.Color]::White; $tip = 'Talon awake - click to sleep' }
+    Set-Badge $talonLabel $g $c
+    if ($talonLabel.ForeColor -ne $fg) { $talonLabel.ForeColor = $fg }
+    if ($talonTip.GetToolTip($talonLabel) -ne $tip) { $talonTip.SetToolTip($talonLabel, $tip) }
+    $cursor = if ($connected) { [System.Windows.Forms.Cursors]::Hand } else { [System.Windows.Forms.Cursors]::Default }
+    if ($talonLabel.Cursor -ne $cursor) { $talonLabel.Cursor = $cursor }
+}
+function Switch-TalonSleep {
+    if (-not $script:talonEP -or ([DateTime]::Now - $script:talonSeen).TotalSeconds -ge 3) { return }
+    $cmd = if ($script:talonState -eq 'asleep') { 'wake' } else { 'sleep' }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($cmd)
+    try { [void]$toastSock.Send($bytes, $bytes.Length, $script:talonEP) } catch {}
 }
 
 # One 100 ms timer: toast, keys and mic every tick, AI processes every 300 ms, Ollama every 3 s

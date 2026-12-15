@@ -114,6 +114,8 @@ If older copies of the same files still exist in `my_talon\` (for example `my_ta
 
 After Talon runs a command (for example "copy that"), the [HUD](../HUD/README.md) shows it as its own row at the top, such as `● copy that`, for about 1.5 seconds. Each new command replaces the previous one. Dictation mode and speech heard while Talon is asleep don't show a toast. The plugin sends the text to the HUD over UDP on `127.0.0.1:47311`, so nothing shows if the HUD isn't running.
 
+The plugin also powers the HUD's Talon button: about once a second, and whenever it changes, it sends the HUD whether Talon is awake or asleep, and when you click the button the HUD replies `sleep` or `wake` to the same socket.
+
 - Source: `talon_command_toast\`. **Deploy to Talon** copies it to `%APPDATA%\talon\user\my_talon\command_toast\`.
 - Say `toast off` / `toast on` to turn it off or on. It turns back on when Talon restarts.
 - Settings (change them in a `settings():` block): `user.command_toast_ms` (default 1500), `user.command_toast_show`.

@@ -2,10 +2,13 @@
 # ("● copy that") for a moment. Talon sends the text to the HUD over a local UDP socket, so
 # nothing shows if the HUD isn't running.
 # Dictation and speech heard while asleep are skipped.
+# It also tells the HUD whether Talon is awake or asleep, and takes "sleep" / "wake" back from
+# the HUD's Talon button (the HUD replies to the port this socket reports, so no fixed port is needed).
 # Source of truth: Brads-tools\TalonTools\talon_command_toast (deployed to my_talon\command_toast).
 import socket
+import time
 
-from talon import Context, Module, actions, scope, settings, speech_system
+from talon import Context, Module, actions, cron, scope, settings, speech_system
 
 mod = Module()
 mod.setting("command_toast_show", type=bool, default=True, desc="Show a toast in the HUD after each Talon command")
@@ -17,6 +20,8 @@ HUD_ADDR = ("127.0.0.1", 47311)  # must match $toastPort in HUD.ps1
 MAX_CHARS = 40
 
 _sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+_sock.bind(("127.0.0.1", 0))  # so the HUD can reply to us
+_sock.setblocking(False)
 
 
 def _send(ms: int, text: str):
@@ -58,6 +63,42 @@ def on_phrase(phrase):
 
 
 speech_system.register("post:phrase", on_phrase)
+
+
+# --- Sleep state for the HUD's Talon button ---
+# Talon -> HUD: "talon\tawake\t<port>" / "talon\tasleep\t<port>", on every change and once a second
+# as a heartbeat. <port> is this socket's port, where the HUD sends its replies.
+# HUD -> Talon: "sleep" / "wake".
+_last_state = None
+_last_sent = 0.0
+
+
+def _poll_hud():
+    global _last_state, _last_sent
+    try:
+        while True:
+            try:
+                data, _ = _sock.recvfrom(256)
+            except BlockingIOError:
+                break
+            except ConnectionResetError:  # Windows: an earlier send found no HUD listening
+                continue
+            cmd = data.decode("utf-8", "ignore").strip()
+            if cmd == "sleep":
+                actions.speech.disable()
+            elif cmd == "wake":
+                actions.speech.enable()
+        state = "awake" if actions.speech.enabled() else "asleep"
+        now = time.monotonic()
+        if state != _last_state or now - _last_sent >= 1:
+            port = _sock.getsockname()[1]
+            _sock.sendto(f"talon\t{state}\t{port}".encode("utf-8"), HUD_ADDR)
+            _last_state, _last_sent = state, now
+    except Exception as e:
+        print(f"command_toast: {e!r}")
+
+
+cron.interval("200ms", _poll_hud)
 
 
 @mod.action_class

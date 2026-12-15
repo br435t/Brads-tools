@@ -5,10 +5,13 @@ A small always-on-top overlay in the bottom-right corner of the screen. It never
 1. **Command toast**: the last Talon command, such as `● copy that`, for about 1.5 seconds after you say it. The row appears only while there's a toast, and the HUD grows upward to make room. Talon's [command toast plugin](../TalonTools/README.md#command-toast) sends it over UDP on `127.0.0.1:47311`.
 1. **Cheat sheet** of common Talon AI commands. Right-click -> Cheat sheet to hide or show it. The list is `$sheetText` in `HUD.ps1`.
 2. **AI pill**, the status of [Talon AI Tools](../TalonTools/docs/Talon%20AI%20Tools%20-%20Local%20Setup.md). It watches for the `llm` and `ollama` processes, so Talon needs no changes.
-3. **CAPS | NUM | MIC** badges.
+3. **CAPS | NUM | MIC** badges, then a small **Talon icon**. Click the icon to put Talon to sleep or wake it, the same as saying "go to sleep" / "wake up"; hover for a tooltip. It needs the [command toast plugin](../TalonTools/README.md#command-toast), which reports the state and takes the click back over the same UDP socket.
 
 | Badge | Meaning |
 |---|---|
+| gray sun icon | Talon is awake and listening for commands |
+| orange moon icon | Talon is asleep |
+| dim X icon | no word from Talon for 3 seconds: Talon isn't running, or the command toast plugin isn't deployed |
 | gray `AI idle` | nothing running |
 | orange `AI working 3s` | an `llm` request is in flight |
 | green `AI done 4.2s` | a request just finished (shown for 4 seconds) |
