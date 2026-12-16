@@ -4,8 +4,8 @@
 #   - cheat sheet of Talon AI commands (right-click -> Cheat sheet to hide/show)
 #   - AI pill: whether Talon AI Tools is waiting on the model, and whether Ollama is running
 #     (when Ollama is off, click the pill to start it)
-#   - CAPS / NUM: Caps Lock and Num Lock state
-#   - MIC: whether the default microphone is muted (in Windows, or by the HyperX headset's mute button)
+#   - CAPS / NUM: Caps Lock and Num Lock state; click to toggle
+#   - MIC: whether the default microphone is muted (in Windows, or by the HyperX headset's mute button); click to toggle Windows mute
 #   - Talon icon (right of MIC): sun = awake, moon = asleep; click to toggle
 #     (talks to the same command_toast plugin, on the same UDP socket)
 # Drag to move, right-click -> Exit to close.
@@ -33,6 +33,15 @@ public static class NativeKeys {
     public static bool NumOn()  { return (GetKeyState(0x90) & 1) != 0; }
 
     [DllImport("user32.dll")]
+    static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    // Press and release a key (used to flip Caps Lock / Num Lock from the HUD).
+    public static void Tap(byte vk) {
+        uint ext = vk == 0x90 ? 1u : 0u; // Num Lock is an extended key
+        keybd_event(vk, 0x45, ext, UIntPtr.Zero);
+        keybd_event(vk, 0x45, ext | 2u, UIntPtr.Zero); // KEYEVENTF_KEYUP
+    }
+
+    [DllImport("user32.dll")]
     static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     // Re-assert HWND_TOPMOST without moving, resizing or activating the window.
     public static void KeepOnTop(IntPtr hWnd) {
@@ -55,7 +64,8 @@ interface IPropertyStore { int GetCount(out int n); int GetAt(int i, out Propert
 [StructLayout(LayoutKind.Explicit)] struct PropVariant { [FieldOffset(0)] public short vt; [FieldOffset(8)] public IntPtr ptr; }
 [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAudioEndpointVolume {
-    int v1(); int v2(); int v3(); int v4(); int v5(); int v6(); int v7(); int v8(); int v9(); int v10(); int v11(); int v12();
+    int v1(); int v2(); int v3(); int v4(); int v5(); int v6(); int v7(); int v8(); int v9(); int v10(); int v11();
+    int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, IntPtr eventContext);
     int GetMute(out bool muted);
 }
 [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -188,6 +198,14 @@ public static class MicMonitor {
         } catch {
             Close(); deviceId = null; return NoMic;
         }
+    }
+
+    // Flip the Windows mute on the default recording device (not the headset's own mute button).
+    public static void ToggleMute() {
+        try {
+            bool muted;
+            if (volume != null && volume.GetMute(out muted) == 0) volume.SetMute(!muted, IntPtr.Zero);
+        } catch {}
     }
 
     static void Open(IMMDevice dev) {
@@ -357,11 +375,14 @@ $move = {
     }
 }
 $up = {
-    # A click (not a drag): on the Talon row toggles sleep; on the red "Ollama OFF" pill starts Ollama
+    # A click (not a drag): on the Talon row toggles sleep; on CAPS / NUM toggles that lock; on MIC toggles Windows mute; on the red "Ollama OFF" pill starts Ollama
     if ($script:dragStart -and $_.Button -eq 'Left') {
         $p = [System.Windows.Forms.Cursor]::Position
         if ([Math]::Abs($p.X - $script:dragStart.X) + [Math]::Abs($p.Y - $script:dragStart.Y) -lt 5) {
             if ($this -eq $talonLabel) { Switch-TalonSleep }
+            elseif ($this -eq $capsLabel) { [NativeKeys]::Tap(0x14); Update-Keys }
+            elseif ($this -eq $numLabel)  { [NativeKeys]::Tap(0x90); Update-Keys }
+            elseif ($this -eq $micLabel)  { [MicMonitor]::ToggleMute(); Update-Mic }
             elseif ($this -eq $aiLabel -and -not $script:ollamaUp -and -not $script:ollamaStarting) { Start-Ollama }
         }
     }

@@ -17,13 +17,15 @@ A small always-on-top overlay in the bottom-right corner of the screen. It never
 | green `AI done 4.2s` | a request just finished (shown for 4 seconds) |
 | red `Ollama OFF - click to start` | the Ollama server isn't running, so local models will fail. Click it to start Ollama |
 | orange `Starting Ollama...` | you clicked to start it; turns gray once the server is up (gives up after 30 s) |
-| `CAPS ON` / `CAPS off` | orange when Caps Lock is on |
-| `NUM ON` / `NUM off` | orange when Num Lock is off |
+| `CAPS ON` / `CAPS off` | orange when Caps Lock is on; click to toggle Caps Lock |
+| `NUM ON` / `NUM off` | orange when Num Lock is off; click to toggle Num Lock |
 | gray `MIC live` | sound is coming through the default recording device |
 | orange `MIC MUTED` | muted in Windows, or by the HyperX headset's mute button |
 | gray `MIC ?` | the mic is the HyperX headset, and it hasn't reported its mute state yet (see below) |
 | orange `MIC SILENT` | another mic that isn't muted in Windows but has sent pure digital silence for over a second, such as one muted by its own hardware switch |
 | orange `NO MIC` | no recording device found |
+
+Click CAPS or NUM to toggle that lock. Click MIC to mute or unmute the mic in Windows. A click can't undo the HyperX headset's own mute button: press the button on the headset for that.
 
 **HyperX Cloud Alpha Wireless:** the headset's mute button doesn't change Windows' mute setting, but the USB dongle reports every press. The HUD listens for those reports, so the badge changes the moment you press the button. The dongle only reports *changes*, so after the HUD starts it shows **MIC ?** until you press mute. Press it twice to get back to where you were.
 
