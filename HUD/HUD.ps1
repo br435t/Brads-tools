@@ -7,7 +7,9 @@
 #   - CAPS / NUM: Caps Lock and Num Lock state; click to toggle
 #   - MIC: whether the default microphone is muted (in Windows, or by the HyperX headset's mute button); click to toggle Windows mute
 #   - Talon icon (right of MIC): sun = awake, moon = asleep; click to toggle
-#     (talks to the same command_toast plugin, on the same UDP socket)
+#     (talks to the same command_toast plugin, on the same UDP socket); when Talon isn't running, click to start it
+#   - play/pause button (right of the Talon icon): pauses everything playing media (browser tabs, Spotify, ...),
+#     click again to resume what it paused; orange pause icon while something is playing, gray play icon otherwise
 # Drag to move, right-click -> Exit to close.
 
 # Only one HUD at a time: close any copy that's already running. Two overlapping always-on-top
@@ -270,21 +272,21 @@ $font        = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.Fo
 
 $sheetText = @'
  COMMON COMMANDS  (select text first)
- model fix grammar        review pop-up
+ model fix grammar      review pop-up
  model fix grammar formally
- model accept / reject    after the pop-up
+ model accept / reject  after pop-up
  model summarize
  model explain
  model make softer / stronger
  model format bullets
- model answer             answer the request
- model <prompt> below     or: above, to clip
- model <prompt> clip      use clipboard as input
- model help               full list
- ----------------------------------------------
- model all caps           uppercase
- model lower case         lowercase
- model sentence case      Like this. And this.
+ model answer           answer request
+ model <prompt> below   or: above, clip
+ model <prompt> clip    clipboard input
+ model help             full list
+ --------------------------------------
+ model all caps         uppercase
+ model lower case       lowercase
+ model sentence case    Like this.
 '@.TrimEnd()
 
 $form = New-Object NoActivateForm
@@ -330,11 +332,20 @@ $micLabel  = New-Badge
 $talonLabel = New-Badge  # Talon awake/asleep icon (click to toggle)
 $talonLabel.Font = New-Object System.Drawing.Font('Segoe Fluent Icons', 14)
 $talonTip = New-Object System.Windows.Forms.ToolTip
+$pauseLabel = New-Badge  # pause all media / resume it (click)
+$pauseLabel.Font = $talonLabel.Font
+$pauseLabel.Cursor = [System.Windows.Forms.Cursors]::Hand
 
-# Layout: [toast] / [cheat sheet] / [AI pill] / [CAPS | NUM | MIC | Talon], 4px gaps
-$badgeH = 36; $gap = 4
-$width  = [Math]::Max($sheetSize.Width, 3 * 110 + 3 * $gap + $badgeH)
-$third  = [int](($width - $badgeH - 3 * $gap) / 3)
+# Layout: [toast] / [cheat sheet] / [AI pill] / [CAPS | NUM | MIC | Talon | Pause], 4px gaps.
+# As narrow as possible: each badge is as wide as its longest text; MIC takes any extra width.
+$badgeH = 36; $gap = 4; $iconW = 30
+function Get-TextWidth([string[]]$texts) { ($texts | ForEach-Object { [System.Windows.Forms.TextRenderer]::MeasureText($_, $font).Width } | Measure-Object -Maximum).Maximum + 4 }
+$capsW  = Get-TextWidth 'CAPS ON', 'CAPS off'
+$numW   = Get-TextWidth 'NUM ON', 'NUM off'
+$micW   = Get-TextWidth 'MIC live', 'MIC MUTED', 'MIC SILENT', 'NO MIC', 'MIC ?'
+$width  = [Math]::Max([Math]::Max($sheetSize.Width, $capsW + $numW + $micW + 2 * $iconW + 4 * $gap),
+                      (Get-TextWidth 'Ollama OFF - click to start'))
+$micW   = $width - $capsW - $numW - 2 * $iconW - 4 * $gap
 $script:showSheet = $true
 $script:showToast = $false
 function Set-Layout {
@@ -344,10 +355,11 @@ function Set-Layout {
     $sheet.Visible = $script:showSheet
     if ($script:showSheet) { $sheet.SetBounds(0, $y, $width, $sheetSize.Height); $y += $sheetSize.Height + $gap }
     $aiLabel.SetBounds(0, $y, $width, $badgeH); $y += $badgeH + $gap
-    $capsLabel.SetBounds(0, $y, $third, $badgeH)
-    $numLabel.SetBounds($third + $gap, $y, $third, $badgeH)
-    $micLabel.SetBounds(2 * ($third + $gap), $y, $width - 2 * ($third + $gap) - $gap - $badgeH, $badgeH)
-    $talonLabel.SetBounds($width - $badgeH, $y, $badgeH, $badgeH)
+    $capsLabel.SetBounds(0, $y, $capsW, $badgeH)
+    $numLabel.SetBounds($capsW + $gap, $y, $numW, $badgeH)
+    $micLabel.SetBounds($capsW + $numW + 2 * $gap, $y, $micW, $badgeH)
+    $talonLabel.SetBounds($width - 2 * $iconW - $gap, $y, $iconW, $badgeH)
+    $pauseLabel.SetBounds($width - $iconW, $y, $iconW, $badgeH)
     $h = $y + $badgeH
     $form.SetBounds($form.Left, $form.Bottom - $h, $width, $h)   # grow/shrink upward, keeping the badges where they are
 }
@@ -362,7 +374,7 @@ $toggle.Checked = $true
 $toggle.Add_Click({ $toggle.Checked = -not $toggle.Checked; $script:showSheet = $toggle.Checked; Set-Layout })
 $exit = $menu.Items.Add('Exit')
 $exit.Add_Click({ $form.Close() })
-$controls = @($form, $toastLabel, $sheet, $talonLabel, $aiLabel, $capsLabel, $numLabel, $micLabel)
+$controls = @($form, $toastLabel, $sheet, $talonLabel, $pauseLabel, $aiLabel, $capsLabel, $numLabel, $micLabel)
 foreach ($c in $controls) { $c.ContextMenuStrip = $menu }
 
 # Drag to move
@@ -375,11 +387,12 @@ $move = {
     }
 }
 $up = {
-    # A click (not a drag): on the Talon row toggles sleep; on CAPS / NUM toggles that lock; on MIC toggles Windows mute; on the red "Ollama OFF" pill starts Ollama
+    # A click (not a drag): on the Talon icon toggles sleep (or starts Talon); on play/pause pauses all media or resumes it; on CAPS / NUM toggles that lock; on MIC toggles Windows mute; on the red "Ollama OFF" pill starts Ollama
     if ($script:dragStart -and $_.Button -eq 'Left') {
         $p = [System.Windows.Forms.Cursor]::Position
         if ([Math]::Abs($p.X - $script:dragStart.X) + [Math]::Abs($p.Y - $script:dragStart.Y) -lt 5) {
             if ($this -eq $talonLabel) { Switch-TalonSleep }
+            elseif ($this -eq $pauseLabel) { Switch-Media; Update-Media }
             elseif ($this -eq $capsLabel) { [NativeKeys]::Tap(0x14); Update-Keys }
             elseif ($this -eq $numLabel)  { [NativeKeys]::Tap(0x90); Update-Keys }
             elseif ($this -eq $micLabel)  { [MicMonitor]::ToggleMute(); Update-Mic }
@@ -511,31 +524,83 @@ $sunGlyph  = [string][char]0xE706
 $moonGlyph = [string][char]0xE708
 $offGlyph  = [string][char]0xE711
 $dimText   = [System.Drawing.Color]::FromArgb(150, 150, 150)
+$talonExe  = Join-Path $env:ProgramFiles 'Talon\talon.exe'
+$script:talonStarting = $null   # when the icon was clicked to start Talon
+$script:talonRunning  = $false  # talon.exe process seen (checked every 3 s while disconnected)
 function Update-TalonBadge {
     $connected = ([DateTime]::Now - $script:talonSeen).TotalSeconds -lt 3
-    if (-not $connected)                     { $g = $offGlyph;  $c = $grayColor;   $fg = $dimText; $tip = 'Talon not connected' }
+    if ($connected -or ($script:talonStarting -and ([DateTime]::Now - $script:talonStarting).TotalSeconds -gt 30)) { $script:talonStarting = $null }
+    if (-not $connected -and $script:talonStarting) { $g = $offGlyph; $c = $orangeColor; $fg = [System.Drawing.Color]::White; $tip = 'Starting Talon...' }
+    elseif (-not $connected -and -not $script:talonRunning) { $g = $offGlyph; $c = $grayColor; $fg = $dimText; $tip = 'Talon not running - click to start' }
+    elseif (-not $connected)                 { $g = $offGlyph;  $c = $grayColor;   $fg = $dimText; $tip = 'Talon running, but the command toast plugin is not connected' }
     elseif ($script:talonState -eq 'asleep') { $g = $moonGlyph; $c = $orangeColor; $fg = [System.Drawing.Color]::White; $tip = 'Talon asleep - click to wake' }
     else                                     { $g = $sunGlyph;  $c = $grayColor;   $fg = [System.Drawing.Color]::White; $tip = 'Talon awake - click to sleep' }
     Set-Badge $talonLabel $g $c
     if ($talonLabel.ForeColor -ne $fg) { $talonLabel.ForeColor = $fg }
     if ($talonTip.GetToolTip($talonLabel) -ne $tip) { $talonTip.SetToolTip($talonLabel, $tip) }
-    $cursor = if ($connected) { [System.Windows.Forms.Cursors]::Hand } else { [System.Windows.Forms.Cursors]::Default }
+    $cursor = if ($connected -or (-not $script:talonRunning -and -not $script:talonStarting)) { [System.Windows.Forms.Cursors]::Hand } else { [System.Windows.Forms.Cursors]::Default }
     if ($talonLabel.Cursor -ne $cursor) { $talonLabel.Cursor = $cursor }
 }
 function Switch-TalonSleep {
-    if (-not $script:talonEP -or ([DateTime]::Now - $script:talonSeen).TotalSeconds -ge 3) { return }
+    if (-not $script:talonEP -or ([DateTime]::Now - $script:talonSeen).TotalSeconds -ge 3) {
+        # Not connected: start Talon if it isn't running at all
+        $script:talonRunning = [bool][System.Diagnostics.Process]::GetProcessesByName('talon')
+        if (-not $script:talonRunning -and -not $script:talonStarting -and (Test-Path $talonExe)) {
+            try { Start-Process $talonExe; $script:talonStarting = [DateTime]::Now } catch {}
+        }
+        return
+    }
     $cmd = if ($script:talonState -eq 'asleep') { 'wake' } else { 'sleep' }
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($cmd)
     try { [void]$toastSock.Send($bytes, $bytes.Length, $script:talonEP) } catch {}
 }
 
-# One 100 ms timer: toast, keys and mic every tick, AI processes every 300 ms, Ollama every 3 s
+# --- Play/pause all media: every app with a Windows media session (browser tabs, Spotify, ...) ---
+$pauseGlyph = [string][char]0xE769
+$playGlyph  = [string][char]0xE768
+$script:pausedApps = @()   # apps the last click paused, so the next click resumes just those
+$script:mediaMgr = $null
+try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+    $mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+    $task = $asTask.MakeGenericMethod($mgrType).Invoke($null, @($mgrType::RequestAsync()))
+    if ($task.Wait(3000)) { $script:mediaMgr = $task.Result }
+} catch {}
+function Get-MediaSessions { if ($script:mediaMgr) { try { $script:mediaMgr.GetSessions() } catch {} } }
+function Test-Playing($s) { try { $s.GetPlaybackInfo().PlaybackStatus -eq 'Playing' } catch { $false } }
+# Something playing: pause it all and remember what. Nothing playing: resume what we paused,
+# or if that's gone, the session Windows considers current (the one the media keys would hit).
+function Switch-Media {
+    $sessions = @(Get-MediaSessions)
+    $playing  = @($sessions | Where-Object { Test-Playing $_ })
+    if ($playing) {
+        $script:pausedApps = @($playing | ForEach-Object { $_.SourceAppUserModelId })
+        foreach ($s in $playing) { try { [void]$s.TryPauseAsync() } catch {} }
+        return
+    }
+    $resume = @($sessions | Where-Object { $script:pausedApps -contains $_.SourceAppUserModelId })
+    if (-not $resume) { try { $cur = $script:mediaMgr.GetCurrentSession(); if ($cur) { $resume = @($cur) } } catch {} }
+    foreach ($s in $resume) { try { [void]$s.TryPlayAsync() } catch {} }
+    $script:pausedApps = @()
+}
+function Update-Media {
+    $playing = $false
+    foreach ($s in Get-MediaSessions) { if (Test-Playing $s) { $playing = $true } }
+    Set-Badge $pauseLabel $(if ($playing) { $pauseGlyph } else { $playGlyph }) $(if ($playing) { $orangeColor } else { $grayColor })
+    $tip = if (-not $script:mediaMgr) { 'Media controls unavailable' } elseif ($playing) { 'Pause all media' } else { 'Play' }
+    if ($talonTip.GetToolTip($pauseLabel) -ne $tip) { $talonTip.SetToolTip($pauseLabel, $tip) }
+}
+
+# One 100 ms timer: toast, keys and mic every tick, AI processes and media every 300 ms, Ollama and Talon process every 3 s
 $script:tick = 0
 $update = {
     Update-Toast
     Update-Keys
     Update-Mic
-    if ($script:tick % 3 -eq 0) { Update-AI ($script:tick % 30 -eq 0) }
+    if ($script:tick % 3 -eq 0) { Update-AI ($script:tick % 30 -eq 0); Update-Media }
+    if ($script:tick % 30 -eq 0) { $script:talonRunning = [bool][System.Diagnostics.Process]::GetProcessesByName('talon') }
     $script:tick++
 }
 $timer = New-Object System.Windows.Forms.Timer
